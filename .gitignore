@@ -1,0 +1,69 @@
+########################
+# Terraform
+########################
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+crash.log
+crash.*.log
+tfplan
+terraform.rc
+.terraform.lock.hcl
+
+########################
+# Terraform (your repo specific)
+########################
+resources/terraform.tfstate
+resources/terraform.tfstate.backup
+resources/tfplan
+
+########################
+# SSH / keys
+########################
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+known_hosts
+
+########################
+# Kube / cluster artifacts
+########################
+kubeconfig
+admin.conf
+join-command.sh
+resources/join-command.sh
+
+########################
+# Environment / secrets
+########################
+*.env
+.env
+environments/*.local.yaml
+environments/*.secret.yaml
+
+########################
+# Logs
+########################
+*.log
+logs/
+tmp/
+
+########################
+# OS / Editor junk
+########################
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+########################
+# Shell artifacts
+########################
+*.bak

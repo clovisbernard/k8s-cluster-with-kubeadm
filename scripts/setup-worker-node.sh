@@ -1,74 +1,56 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
-echo "██████████████████████████████████████████████████████████████████████"
-echo "█                     WORKER NODE SETUP SCRIPT                      █"
-echo "██████████████████████████████████████████████████████████████████████"
+echo "=== INSTALLING KUBERNETES WORKER (v1.34) ==="
 
-# 1. DISABLE SWAP
-echo "▶ Disabling swap..."
+# Disable swap
 sudo swapoff -a
-sudo sed -i '/ swap / s/^\(.*\)$/#\1/g' /etc/fstab
+sudo sed -i '/ swap / s/^/#/' /etc/fstab
 
-# 2. INSTALL DEPENDENCIES
-echo "▶ Installing dependencies..."
+# Dependencies
 sudo apt-get update -qq
-sudo apt-get install -y -qq \
-    apt-transport-https \
-    ca-certificates \
-    curl \
-    gnupg \
-    lsb-release
+sudo apt-get install -y -qq apt-transport-https ca-certificates curl gnupg lsb-release
 
-# 3. SETUP CONTAINERD
-echo "▶ Installing containerd..."
+# Containerd
 sudo apt-get install -y -qq containerd
 sudo mkdir -p /etc/containerd
 containerd config default | sudo tee /etc/containerd/config.toml >/dev/null
-sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/g' /etc/containerd/config.toml
+sudo sed -i 's/SystemdCgroup = false/SystemdCgroup = true/' /etc/containerd/config.toml
 sudo systemctl restart containerd
-sudo systemctl enable containerd >/dev/null
+sudo systemctl enable containerd
 
-# 4. CONFIGURE KERNEL MODULES
-echo "▶ Configuring kernel modules..."
+# Kernel + networking
 sudo modprobe overlay
 sudo modprobe br_netfilter
+
 cat <<EOF | sudo tee /etc/modules-load.d/k8s.conf
 overlay
 br_netfilter
 EOF
 
-# 5. CONFIGURE NETWORK SETTINGS
-echo "▶ Configuring network settings..."
 cat <<EOF | sudo tee /etc/sysctl.d/k8s.conf
 net.bridge.bridge-nf-call-iptables  = 1
 net.bridge.bridge-nf-call-ip6tables = 1
 net.ipv4.ip_forward                 = 1
 EOF
-sudo sysctl --system >/dev/null
+sudo sysctl --system
 
-# 6. ADD KUBERNETES REPOSITORY
-echo "▶ Adding Kubernetes repository..."
+# Kubernetes repo v1.34
 sudo mkdir -p /etc/apt/keyrings
-curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.28/deb/Release.key | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
-echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.28/deb/ /" | sudo tee /etc/apt/sources.list.d/kubernetes.list
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.34/deb/Release.key \
+  | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
 
-# 7. INSTALL KUBERNETES COMPONENTS
-echo "▶ Installing kubelet, kubeadm..."
+echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.34/deb/ /" \
+  | sudo tee /etc/apt/sources.list.d/kubernetes.list
+
+# Install Kubernetes (PINNED)
+K8S_VER="1.34.0-1.1"
+
 sudo apt-get update -qq
-sudo apt-get install -y -qq kubelet kubeadm
-sudo apt-mark hold kubelet kubeadm >/dev/null
+sudo apt-get install -y -qq \
+  kubelet=${K8S_VER} \
+  kubeadm=${K8S_VER}
 
-# 8. VERIFY SETUP
-echo "▶ Verifying installation..."
-sudo systemctl is-active containerd >/dev/null || { echo "❌ Containerd not running"; exit 1; }
-lsmod | grep -q br_netfilter || { echo "❌ br_netfilter not loaded"; exit 1; }
+sudo apt-mark hold kubelet kubeadm
 
-echo "██████████████████████████████████████████████████████████████████████"
-echo "█                     SETUP COMPLETE!                               █"
-echo "█                                                                   █"
-echo "█ Run the join command from your control plane:                     █"
-echo "█ sudo kubeadm join <control-plane-ip>:6443 \                       █"
-echo "█   --token <token> \                                               █"
-echo "█   --discovery-token-ca-cert-hash sha256:<hash>                    █"
-echo "██████████████████████████████████████████████████████████████████████"
+echo "=== WORKER READY — RUN kubeadm join ==="
