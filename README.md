@@ -9,7 +9,7 @@ Key Features:
 
 Automated provisioning of a 3-node Kubernetes cluster (1 control plane, 2 worker nodes)
 
-  - Kubernetes v1.28.1 installed using kubeadm
+  - Kubernetes v1.34.0 installed using kubeadm
   - SSH-based remote execution via Terraform null_resource provisioners
   - Hostname assignment and swap disabling for Kubernetes readiness
   - Dynamic creation and distribution of the kubeadm join command
@@ -87,9 +87,9 @@ You will see this ouput:
 ```bash
 ubuntu@controlplane:~$ kubectl get no
 NAME            STATUS   ROLES           AGE    VERSION
-controlplane    Ready    control-plane   115s   v1.28.15
-worker-node-1   Ready    <none>          64s    v1.28.15
-worker-node-2   Ready    <none>          64s    v1.28.15
+controlplane    Ready    control-plane   115s   v1.34.0
+worker-node-1   Ready    <none>          64s    v1.34.0
+worker-node-2   Ready    <none>          64s    v1.34.0
 ```
 
 ### 4.Destroy Cluster
